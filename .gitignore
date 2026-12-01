@@ -1,0 +1,8 @@
+data/raw/*
+!data/raw/.gitkeep
+!data/raw/PNAD_reponderado_*.zip
+__pycache__/
+*.pyc
+.Rhistory
+.RData
+.Rproj.user/

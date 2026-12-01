@@ -1,0 +1,9 @@
+"year","sample","treat","families","older","younger"
+2006,"benchmark",0,1595,1625,
+2006,"benchmark",1,1288,1303,
+2006,"sibling",0,834,834,1259
+2006,"sibling",1,694,694,1089
+2009,"benchmark",0,1593,1612,
+2009,"benchmark",1,1321,1335,
+2009,"sibling",0,803,803,1174
+2009,"sibling",1,731,731,1109
