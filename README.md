@@ -19,10 +19,10 @@ The equivalent `scripts/01_prepare_pnad.R` uses base R and the same official IBG
 
 ```sh
 Rscript scripts/01_prepare_pnad.R
-Rscript scripts/02_estimate_older.R data/processed/r_version/analysis_people.csv.gz results/r_version
+Rscript scripts/02_estimate_older.R data/processed/r_version/analysis_people.csv.gz results/validation/r_version
 ```
 
-On the Windows machine used for this project, `Rscript.exe` is also available at `C:\Program Files\R\R-4.6.2\bin\Rscript.exe` if it is not on PATH. The preparation script can also be sourced from the project working directory in an interactive R session. The R version writes its treated data and results to the `r_version` subdirectories, enabling direct comparison with the Python preparation. Verified against the actual PNAD 2006 and 2009 archives: all data fields, sample sizes, poverty cutoffs, descriptive statistics, and 156 regression estimates match the Python-prepared version (within numerical rounding).
+On the Windows machine used for this project, `Rscript.exe` is also available at `C:\Program Files\R\R-4.6.2\bin\Rscript.exe` if it is not on PATH. The preparation script can also be sourced from the project working directory in an interactive R session. The R version writes its treated data to `data/processed/r_version` and its results to `results/validation/r_version`, enabling direct comparison with the main analysis. Verified against the actual PNAD 2006 and 2009 archives: all data fields, sample sizes, poverty cutoffs, descriptive statistics, and 156 regression estimates match the Python-prepared version (within numerical rounding).
 
 ## Identification and samples
 
@@ -33,7 +33,7 @@ Each PNAD family is identified by survey year, household control number, househo
 - Benchmark sample: the poorest fifth of the national population by annual family per-capita income, with a 15-year-old child and no 16-year-old in the dwelling, or a 16-year-old child and no 15-year-old in the dwelling. This follows the paper's description of the poorest 20% of the population and serves as a reference check.
 - Sibling sample: benchmark families with exactly one person aged 15 or 16 in the dwelling, no person aged 17 in the dwelling, and at least one other child aged 10–14 in the same family. This avoids exposure through a second BVJ-eligible adolescent and provides a unique focal older adolescent for the main study.
 - Treatment: focal adolescent is 16; control: focal adolescent is 15. Post = 1 in 2008–2009 for the prepared dataset; the base econometrics uses only 2006 and 2009. Younger siblings have a constant age range of 10–14 in both groups.
-- Poverty: calculated nationally each year from declared family income (V4722) and family size (V4724), ranking individuals using person expansion weights (V4729). The twentieth-percentile cutoff includes ties. Because income itself may respond to the policy, the poverty definition should be assessed in the robustness work. The cutoff and actual weighted population and family shares are reported separately. To reproduce the alternative definition of the poorest fifth of families, run `python scripts/01_prepare_pnad.py --poverty-weighting family --processed data/processed/family_quintile --results results/family_quintile` and then `Rscript scripts/02_estimate_older.R data/processed/family_quintile/analysis_people.csv.gz results/family_quintile`.
+- Poverty: calculated nationally each year from declared family income (V4722) and family size (V4724), ranking individuals using person expansion weights (V4729). The twentieth-percentile cutoff includes ties. Because income itself may respond to the policy, the poverty definition should be assessed in the robustness work. The cutoff and actual weighted population and family shares are reported separately. To reproduce the alternative definition of the poorest fifth of families, run `python scripts/01_prepare_pnad.py --poverty-weighting family --processed data/processed/family_quintile --results results/robustness/family_quintile` and then `Rscript scripts/02_estimate_older.R data/processed/family_quintile/analysis_people.csv.gz results/robustness/family_quintile`.
 
 This is an intention-to-treat design. Age-based eligibility is observable, while actual BVJ receipt is generally unavailable in the basic PNAD files. Repeated cross-sections identify changes between comparable family groups, not changes for the same individual or family over time.
 
@@ -69,15 +69,19 @@ The benchmark compares our school attendance results with Chitolina et al. (2016
 
 ## Outputs
 
+Start with the [results index](results/README.md). The main analysis, robustness checks and validation results have designated folders.
+
 | Output | Meaning |
 | --- | --- |
 | `data/processed/analysis_people.csv.gz` | Focal adolescents and younger siblings, with sample flags, household identifiers, covariates and outcomes |
 | `data/processed/analysis_families.csv.gz` | Benchmark-eligible family-level data and strict-sample indicator |
-| `results/annual_poverty_cutoffs.csv` | Annual bottom-quintile cutoffs, family counts and missing income |
-| `results/sample_flow.csv` | Counts of families and children by year, group and sample |
-| `results/descriptive_statistics.csv` | Weighted and unweighted outcome and covariate means, standard deviations and observed N |
-| `results/did_older.csv` | Estimates, standard errors, confidence intervals, p-values, control pre-reform means and sample sizes |
-| `results/older_sibling_results.md` | Sample and descriptive statistics, readable primary result table, and comparison with the published schooling effect |
+| `results/main/annual_poverty_cutoffs.csv` | Annual bottom-quintile cutoffs, family counts and missing income |
+| `results/main/sample_flow.csv` | Counts of families and children by year, group and sample |
+| `results/main/descriptive_statistics.csv` | Weighted and unweighted outcome and covariate means, standard deviations and observed N |
+| `results/main/did_older.csv` | Estimates, standard errors, confidence intervals, p-values, control pre-reform means and sample sizes |
+| `results/main/older_sibling_results.md` | Sample and descriptive statistics, readable primary result table, and comparison with the published schooling effect |
+| `results/robustness/family_quintile/` | Estimates using the alternative family-weighted poverty quintile |
+| `results/validation/` | R-Python comparison outputs and raw file checksums |
 
 The next econometric work package can use `analysis_people.csv.gz` filtered to `role == "younger"` and `sibling_sample == True` for the main spillover regressions.
 

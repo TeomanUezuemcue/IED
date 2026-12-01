@@ -1,5 +1,4 @@
 # Preparation of PNAD microdata for the intra-household Bolsa Familia study.
-# R equivalent of 01_prepare_pnad.py. Requires only base R.
 # By default, results are stored separately from the Python version.
 
 # RESEARCH DESIGN
@@ -25,7 +24,7 @@ project <- if (length(script_arg)) {
 } else stop("Open the Bolsa Familia project directory before sourcing this script.")
 raw_dir <- if (length(args) >= 1) args[1] else file.path(project, "data", "raw")
 processed_dir <- if (length(args) >= 2) args[2] else file.path(project, "data", "processed", "r_version")
-results_dir <- if (length(args) >= 3) args[3] else file.path(project, "results", "r_version")
+results_dir <- if (length(args) >= 3) args[3] else file.path(project, "results", "validation", "r_version")
 poverty_weighting <- if (length(args) >= 4) args[4] else "person"
 stopifnot(poverty_weighting %in% c("person", "family"))
 
@@ -77,10 +76,17 @@ outcomes <- c("school", "employed", "paid_work", "work_hours", "main_work_hours"
 
 # Read the column positions from the SAS input file shipped by IBGE. Using its
 # official definitions avoids assuming that field positions are constant over time.
-read_layout <- function(archive, entry) {
-  con <- unz(archive, entry, open = "rt", encoding = "latin1")
-  source <- paste(readLines(con, warn = FALSE), collapse = "\n")
+read_layout <- function(archive, entry, size) {
+  # Read the SAS layout as raw bytes. Its variable names, column positions and
+  # syntax are ASCII; accented descriptions occur in comments. Replacing
+  # non-ASCII bytes before text parsing avoids invalid UTF-8 on Windows.
+  con <- unz(archive, entry, open = "rb")
+  layout_bytes <- readBin(con, what = "raw", n = size)
   close(con)
+  stopifnot(length(layout_bytes) == size)
+  byte_values <- as.integer(layout_bytes)
+  layout_bytes[byte_values == 0L | byte_values > 127L] <- as.raw(32L)
+  source <- rawToChar(layout_bytes)
   source <- gsub("(?s)/\\*.*?\\*/", " ", source, perl = TRUE)
   source <- gsub("(?m)^\\s*\\*[^;]*;", " ", source, perl = TRUE)
 
@@ -115,15 +121,21 @@ read_pnad <- function(archive, year, record, codes) {
   # Locate the person or dwelling data record and its official input layout.
   # Status/imputation files are excluded from the raw data import.
   entries <- unzip(archive, list = TRUE)
-  filename <- tolower(basename(entries$Name))
+  # Older IBGE archives contain accented filenames with legacy encodings.
+  # Match the ASCII data and input filenames byte by byte, independently of
+  # the Windows locale, so unrelated dictionary filenames cannot stop import.
+  filename <- sub("^.*[/\\\\]", "", entries$Name, useBytes = TRUE)
+  matches <- function(pattern) grepl(pattern, filename, ignore.case = TRUE, useBytes = TRUE)
   prefix <- if (record == "person") "pes" else "dom"
-  is_record <- grepl(paste0("^", prefix, ".*", year, "\\.(txt|dat)$"), filename) &
-    !grepl("status", filename)
+  is_record <- matches(paste0("^", prefix, ".*", year, "\\.(txt|dat)$")) &
+    !matches("status")
   if (!any(is_record)) stop("Data record not found for ", year, " ", record)
   data_entry <- entries$Name[which(is_record)[which.max(entries$Length[is_record])]]
-  layout_entries <- entries$Name[grepl("input", filename) & grepl(prefix, filename) &
-                                  !grepl("status", filename) & grepl("\\.(txt|sas|do)$", filename)]
-  layouts <- lapply(layout_entries, function(entry) read_layout(archive, entry))
+  layout_indices <- which(matches("input") & matches(prefix) &
+                           !matches("status") & matches("\\.(txt|sas|do)$"))
+  layouts <- lapply(layout_indices, function(i) {
+    read_layout(archive, entries$Name[i], entries$Length[i])
+  })
   layout <- if (length(layouts)) {
     layouts[[which.max(vapply(layouts, function(x) sum(names(codes) %in% x$code), integer(1)))]]
   } else data.frame(code = character(), start = integer(), width = integer())
@@ -159,12 +171,15 @@ read_pnad <- function(archive, year, record, codes) {
   # Read 50,000 records at a time and extract the characters belonging to each
   # selected variable. Convert the text fields into numeric values, then combine
   # all chunks. This reduces memory use when importing the large PNAD files.
-  con <- unz(archive, data_entry, open = "rt", encoding = "latin1")
+  # Fixed-width positions are byte positions, so read the numerical records
+  # without locale-dependent character encoding conversion.
+  con <- unz(archive, data_entry, open = "rb")
   on.exit(close(con))
   chunks <- list()
   repeat {
     lines <- readLines(con, n = 50000, warn = FALSE)
     if (!length(lines)) break
+    Encoding(lines) <- "bytes"
     columns <- lapply(seq_len(nrow(layout)), function(i) {
       suppressWarnings(as.numeric(substr(lines, layout$start[i], layout$start[i] + layout$width[i] - 1L)))
     })
@@ -538,3 +553,4 @@ write.csv(poverty, file.path(results_dir, "annual_poverty_cutoffs.csv"), row.nam
 write.csv(flow, file.path(results_dir, "sample_flow.csv"), row.names = FALSE, na = "")
 write.csv(describe(people), file.path(results_dir, "descriptive_statistics.csv"), row.names = FALSE, na = "")
 cat("Saved", nrow(people), "child observations and", nrow(families), "families.\n")
+

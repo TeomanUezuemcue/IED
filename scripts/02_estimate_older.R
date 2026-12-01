@@ -5,7 +5,7 @@ args <- commandArgs(trailingOnly = TRUE)
 script_arg <- grep("^--file=", commandArgs(FALSE), value = TRUE)
 project <- dirname(dirname(normalizePath(sub("^--file=", "", script_arg[1]))))
 input <- if (length(args) >= 1) args[1] else file.path(project, "data", "processed", "analysis_people.csv.gz")
-results <- if (length(args) >= 2) args[2] else file.path(project, "results")
+results <- if (length(args) >= 2) args[2] else file.path(project, "results", "main")
 if (!file.exists(input)) stop("Run 01_prepare_pnad.py with the actual PNAD ZIP files first.")
 dir.create(results, recursive = TRUE, showWarnings = FALSE)
 

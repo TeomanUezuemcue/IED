@@ -390,7 +390,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, default=ROOT / "data" / "raw")
     parser.add_argument("--processed", type=Path, default=ROOT / "data" / "processed")
-    parser.add_argument("--results", type=Path, default=ROOT / "results")
+    parser.add_argument("--results", type=Path, default=ROOT / "results" / "main")
     parser.add_argument("--years", nargs="+", type=int, default=list(IPCA_SEPTEMBER))
     parser.add_argument("--poverty-weighting", choices=["person", "family"], default="person",
                         help="Define the poorest 20%% of people (default) or families.")
