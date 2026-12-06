@@ -181,9 +181,22 @@ def working_hours(people):
 def recode_people(people, year):
     if people["person_number"].isna().any() or people.duplicated(HOUSEHOLD_KEYS + ["person_number"]).any():
         raise ValueError(f"Invalid or duplicate person keys in {year}.")
-    if not people["age"].between(0, 120).all() or not people["sex"].isin([2, 4]).all():
-        raise ValueError(f"Invalid age or sex codes in {year}; verify the input layout.")
+    invalid_age = ~people["age"].between(0, 120)
+    invalid_sex = ~people["sex"].isin([2, 4])
+    # A handful of records with an "unknown age" code (e.g. 999) is a data feature, but a
+    # shifted layout would break a large share of records, so that case must still stop.
+    if invalid_sex.any() or invalid_age.mean() > 0.0005:
+        raise ValueError(
+            f"Invalid age or sex codes in {year}; verify the input layout. "
+            f"Invalid age: {int(invalid_age.sum())} of {len(people)} "
+            f"(values {sorted(people.loc[invalid_age, 'age'].dropna().unique())[:10]}); "
+            f"invalid sex: {int(invalid_sex.sum())} "
+            f"(values {sorted(people.loc[invalid_sex, 'sex'].dropna().unique())[:10]})."
+        )
     people = people.copy()
+    if invalid_age.any():
+        print(f"WARNING {year}: {int(invalid_age.sum())} persons with unknown age set to missing.", flush=True)
+        people.loc[invalid_age, "age"] = np.nan
     people["state"] = people["control"] // 1_000_000
     people["female"] = binary_code(people["sex"], 4, 2)
     people["urban"] = np.select(
@@ -250,7 +263,7 @@ def weighted_mean(values, weights):
     return np.average(values[valid], weights=weights[valid]) if valid.any() else np.nan
 
 
-def family_and_sibling_sample(people, dwellings, year, poverty_weighting):
+def family_and_sibling_sample(people, dwellings, year, poverty_weighting, poverty_quantile=0.20):
     # Children share the same PNAD family reference person. The survey cannot
     # independently verify whether all such children share both biological parents.
     members = people.loc[people["family_relation"].between(1, 5) & people["family_number"].notna()].copy()
@@ -264,9 +277,9 @@ def family_and_sibling_sample(people, dwellings, year, poverty_weighting):
     # by their family's income per capita using person expansion weights. The
     # family-weighted alternative is separately reproducible as a sensitivity.
     if poverty_weighting == "person":
-        cutoff = weighted_quantile(members["family_pc_income"], members["person_weight"], 0.20)
+        cutoff = weighted_quantile(members["family_pc_income"], members["person_weight"], poverty_quantile)
     else:
-        cutoff = weighted_quantile(heads["family_pc_income"], heads["family_weight"], 0.20)
+        cutoff = weighted_quantile(heads["family_pc_income"], heads["family_weight"], poverty_quantile)
     families = heads[FAMILY_KEYS + [
         "state", "urban", "family_weight", "family_size", "family_pc_income",
         "family_pc_income_real", "race", "female",
@@ -350,7 +363,7 @@ def family_and_sibling_sample(people, dwellings, year, poverty_weighting):
     if not strict_counts.empty and (not strict_counts["older"].eq(1).all() or not strict_counts["younger"].ge(1).all()):
         raise ValueError("Strict families must have exactly one focal adolescent and at least one younger child.")
     cutoff_row = {
-        "year": year, "poverty_weighting": poverty_weighting, "family_p20_nominal_brl": cutoff,
+        "year": year, "poverty_weighting": poverty_weighting, "poverty_quantile": poverty_quantile, "family_p20_nominal_brl": cutoff,
         "family_p20_real_brl_2009": cutoff * IPCA_SEPTEMBER[2009] / IPCA_SEPTEMBER[year],
         "n_all_families": len(families), "n_bottom20": int(families["bottom20"].sum()),
         "weighted_family_share": weighted_mean(families["bottom20"].astype(float).where(families["family_pc_income"].notna()), families["family_weight"]),
@@ -394,7 +407,11 @@ def main():
     parser.add_argument("--years", nargs="+", type=int, default=list(IPCA_SEPTEMBER))
     parser.add_argument("--poverty-weighting", choices=["person", "family"], default="person",
                         help="Define the poorest 20%% of people (default) or families.")
+    parser.add_argument("--poverty-quantile", type=float, default=0.20,
+                        help="Poverty cutoff quantile (default 0.20 = poorest fifth; the column name bottom20 is kept).")
     args = parser.parse_args()
+    if not 0 < args.poverty_quantile < 1:
+        raise SystemExit("--poverty-quantile must lie between 0 and 1.")
     args.processed.mkdir(parents=True, exist_ok=True)
     args.results.mkdir(parents=True, exist_ok=True)
     archives = {year: select_archive(args.raw, year) for year in args.years}
@@ -411,7 +428,7 @@ def main():
             dwellings = read_record(archive, args.raw, year, "dwelling", DWELLING_CODES)
         if dwellings.duplicated(HOUSEHOLD_KEYS).any():
             raise ValueError(f"Duplicate dwelling keys in {year}.")
-        persons, fam, cutoff, flow = family_and_sibling_sample(people, dwellings, year, args.poverty_weighting)
+        persons, fam, cutoff, flow = family_and_sibling_sample(people, dwellings, year, args.poverty_weighting, args.poverty_quantile)
         children.append(persons)
         families.append(fam)
         cutoffs.append(cutoff)

@@ -1,0 +1,29 @@
+"sample","specification","outcome","label","pre_terms","f_stat","p_value"
+"younger","survey_unadjusted","school","School attendance",3,0.505151612516057,0.678729388154051
+"younger","survey_adjusted","school","School attendance",3,0.422617519007595,0.736790225845039
+"younger","survey_unadjusted","employed","Employment",3,0.601688073112348,0.613871122474728
+"younger","survey_adjusted","employed","Employment",3,1.95758810486474,0.118142093551341
+"younger","survey_unadjusted","paid_work","Positive labor earnings",3,0.342685279585468,0.79446453728858
+"younger","survey_adjusted","paid_work","Positive labor earnings",3,0.268563866435916,0.848100738585304
+"younger","survey_unadjusted","work_hours","Weekly hours, all jobs",3,0.399934989905048,0.753057934569323
+"younger","survey_adjusted","work_hours","Weekly hours, all jobs",3,1.55729654870854,0.197631425740029
+"younger","survey_unadjusted","school_and_work","School and work",3,1.03646095403514,0.375182023437223
+"younger","survey_adjusted","school_and_work","School and work",3,2.82473142287314,0.0372903287762551
+"younger","survey_unadjusted","school_only","School only",3,0.5323631071647,0.660075728103471
+"younger","survey_adjusted","school_only","School only",3,1.93125859810425,0.122261375555175
+"younger","survey_unadjusted","chores_hours","Weekly domestic hours",3,0.486083001228727,0.691957892800591
+"younger","survey_adjusted","chores_hours","Weekly domestic hours",3,0.264758593532752,0.850831046555519
+"older","survey_unadjusted","school","School attendance",3,0.434835325251468,0.728074590621126
+"older","survey_adjusted","school","School attendance",3,0.344697298454703,0.793004519749974
+"older","survey_unadjusted","employed","Employment",3,0.2028532465433,0.894463542903812
+"older","survey_adjusted","employed","Employment",3,0.343556605410147,0.79383224515527
+"older","survey_unadjusted","paid_work","Positive labor earnings",3,0.0998769797799454,0.960093180000809
+"older","survey_adjusted","paid_work","Positive labor earnings",3,0.235804801556039,0.871452830952256
+"older","survey_unadjusted","work_hours","Weekly hours, all jobs",3,0.0300411084072182,0.992994612555301
+"older","survey_adjusted","work_hours","Weekly hours, all jobs",3,0.411702519036644,0.744605234990914
+"older","survey_unadjusted","school_and_work","School and work",3,0.152708427258719,0.927983596358152
+"older","survey_adjusted","school_and_work","School and work",3,0.261787587974505,0.852959977638182
+"older","survey_unadjusted","school_only","School only",3,0.629171558779523,0.596120886481732
+"older","survey_adjusted","school_only","School only",3,0.608731833154284,0.609290029282796
+"older","survey_unadjusted","chores_hours","Weekly domestic hours",3,0.384651460631822,0.764072874678377
+"older","survey_adjusted","chores_hours","Weekly domestic hours",3,0.058213510740735,0.981572840856755
